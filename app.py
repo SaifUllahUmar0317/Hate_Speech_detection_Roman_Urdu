@@ -375,18 +375,25 @@ with tab1:
             "🚫 Another Hate": "Dafa ho jao, badtameez"  # Will be classified as HATE
         }
         
+        # Main text input state
+        if 'main_input' not in st.session_state:
+            st.session_state.main_input = ""
+
+        def set_example_text(text):
+            st.session_state.main_input = text
+
         for idx, (label, text) in enumerate(examples.items()):
             with example_cols[idx % 4]:
-                if st.button(label, key=f"ex_{idx}", width="stretch"):
-                    st.session_state.current_text = text
-        
-        # Main text input
-        if 'current_text' not in st.session_state:
-            st.session_state.current_text = ""
+                st.button(
+                    label,
+                    key=f"ex_{idx}",
+                    width="stretch",
+                    on_click=set_example_text,
+                    args=(text,)
+                )
         
         user_input = st.text_area(
             "**Type or paste Roman Urdu text:**",
-            value=st.session_state.current_text,
             placeholder="Example: Tum bohat bure ho, tumhari soch kharab hai...",
             height=150,
             key="main_input"
@@ -397,10 +404,12 @@ with tab1:
         with col_a:
             analyze_btn = st.button("Analyze Now", type="primary", width="stretch")
         with col_b:
-            clear_btn = st.button("🗑️ Clear", width="stretch")
-            if clear_btn:
-                st.session_state.current_text = ""
-                st.rerun()
+            st.button(
+                "🗑️ Clear",
+                width="stretch",
+                on_click=set_example_text,
+                args=("",)
+            )
         
         if analyze_btn and user_input.strip():
             with st.spinner("🔍 Analyzing text..."):
