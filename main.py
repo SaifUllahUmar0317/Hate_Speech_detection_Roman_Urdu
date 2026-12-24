@@ -394,7 +394,7 @@ for name, config in models_config.items():
 
 joblib.dump(best_model, "best_roman_urdu_hate_model.pkl")
 joblib.dump(vectorizer, "roman_urdu_vectorizer.pkl")
-joblib.dump(results_df, "model_results.pkl")
+joblib.dump(results_df.drop(columns=["Estimator", "y_pred", "y_proba"]), "model_results.pkl")
 joblib.dump(selection_metadata, "selection_metadata.pkl")  # Save selection info separately
 
 print("\n" + "="*60)
