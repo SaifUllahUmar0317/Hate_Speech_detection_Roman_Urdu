@@ -1,9 +1,12 @@
-streamlit
+# Web app
+streamlit>=1.50
+plotly
+wordcloud
+
+# Model training and inference
+scikit-learn
+joblib
 pandas
 numpy
 matplotlib
 seaborn
-plotly
-wordcloud
-joblib
-scikit-learn

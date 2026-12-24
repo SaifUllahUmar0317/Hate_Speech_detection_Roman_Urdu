@@ -207,6 +207,13 @@ hate_indicators = [
     "bura", "bure", "buri", "kharab", "ghalat", "soch kharab"
 ]
 
+def remove_emojis(text):
+    emoji_pattern = re.compile("["
+        u"\U0001F600-\U0001F64F" u"\U0001F300-\U0001F5FF" u"\U0001F680-\U0001F6FF"
+        u"\U0001F1E0-\U0001F1FF" u"\U00002702-\U000027B0" u"\U000024C2-\U0001F251"
+        "]+", flags=re.UNICODE)
+    return emoji_pattern.sub(r'', text)
+
 def normalize_spellings(text):
     for wrong, correct in normalization_map.items():
         text = re.sub(r"\b" + wrong + r"\b", correct, text)
@@ -217,6 +224,7 @@ def clean_text(text):
     text = re.sub(r"http\S+|www\S+", "", text)
     text = text.translate(str.maketrans("", "", string.punctuation))
     text = re.sub(r"\d+", "", text)
+    text = remove_emojis(text)
     text = re.sub(r"\s+", " ", text).strip()
     text = normalize_spellings(text)
     text = " ".join([word for word in text.split() if word not in roman_stopwords])
@@ -271,9 +279,9 @@ with st.sidebar:
     with st.expander("📊 Model Performance", expanded=True):
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Accuracy", f"{results_df['Accuracy'].max():.1%}")
+            st.metric("Accuracy", f"{selection_metadata['selected_accuracy']:.1%}")
         with col2:
-            st.metric("F1-Score", f"{results_df['F1-Score'].max():.1%}")
+            st.metric("F1-Score", f"{selection_metadata['selected_f1']:.1%}")
         
         # Show SELECTED model (not just highest F1)
         selected_model_name = selection_metadata['selected_model']
@@ -295,7 +303,7 @@ with st.sidebar:
                    'threshold': {'line': {'color': "red", 'width': 4},
                                 'thickness': 0.75, 'value': 90}}))
         fig.update_layout(height=200, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     
     st.markdown("---")
     
@@ -367,34 +375,32 @@ with tab1:
             "🚫 Another Hate": "Dafa ho jao, badtameez"  # Will be classified as HATE
         }
         
-        # Initialize session state
-        if "main_input" not in st.session_state:
-            st.session_state.main_input = ""
-
-        # Example buttons
         for idx, (label, text) in enumerate(examples.items()):
             with example_cols[idx % 4]:
                 if st.button(label, key=f"ex_{idx}", width="stretch"):
-                    st.session_state.main_input = text
-
-        # Text area
+                    st.session_state.current_text = text
+        
+        # Main text input
+        if 'current_text' not in st.session_state:
+            st.session_state.current_text = ""
+        
         user_input = st.text_area(
             "**Type or paste Roman Urdu text:**",
+            value=st.session_state.current_text,
+            placeholder="Example: Tum bohat bure ho, tumhari soch kharab hai...",
             height=150,
-            key="main_input",
-            placeholder="Example: Tum bohat bure ho, tumhari soch kharab hai..."
+            key="main_input"
         )
         
-        # Callback to safely clear the main input (avoids StreamlitAPIException)
-        def clear_main_input():
-            st.session_state.main_input = ""
-
         # Analysis options
         col_a, col_b, col_c = st.columns([1, 1, 2])
         with col_a:
-            analyze_btn = st.button("Analyze Now", type="primary", use_container_width=True)
+            analyze_btn = st.button("Analyze Now", type="primary", width="stretch")
         with col_b:
-            st.button("🗑️ Clear", use_container_width=True, on_click=clear_main_input)
+            clear_btn = st.button("🗑️ Clear", width="stretch")
+            if clear_btn:
+                st.session_state.current_text = ""
+                st.rerun()
         
         if analyze_btn and user_input.strip():
             with st.spinner("🔍 Analyzing text..."):
@@ -471,14 +477,14 @@ with tab1:
                                     'thickness': 0.75,
                                     'value': 80}}))
                         fig.update_layout(height=250, margin=dict(l=20, r=20, t=40, b=20))
-                        st.plotly_chart(fig, use_container_width=True)
+                        st.plotly_chart(fig, width="stretch")
                     
                     # Feedback section
                     st.markdown("---")
                     st.markdown("### Was this analysis correct?")
                     fb_col1, fb_col2 = st.columns(2)
                     with fb_col1:
-                        if st.button("✅ Yes, correct", use_container_width=True):
+                        if st.button("✅ Yes, correct", width="stretch"):
                             st.session_state.feedback_data.append({
                                 'text': user_input,
                                 'prediction': int(prediction),
@@ -487,7 +493,7 @@ with tab1:
                             })
                             st.success("Thank you for your feedback!")
                     with fb_col2:
-                        if st.button("❌ No, incorrect", use_container_width=True):
+                        if st.button("❌ No, incorrect", width="stretch"):
                             st.session_state.feedback_data.append({
                                 'text': user_input,
                                 'prediction': int(prediction),
@@ -578,7 +584,7 @@ with tab2:
                             st.metric("Avg Confidence", f"{avg_conf:.1%}")
                         
                         # Results table
-                        st.dataframe(df_results, use_container_width=True)
+                        st.dataframe(df_results, width="stretch")
                         
                         # Download results
                         csv = df_results.to_csv(index=False).encode('utf-8')
@@ -615,7 +621,7 @@ with tab2:
                         })
                     
                     df_batch = pd.DataFrame(batch_results)
-                    st.dataframe(df_batch, use_container_width=True)
+                    st.dataframe(df_batch, width="stretch")
                     
                     # Visual summary
                     hate_count = (df_batch['result'] == "🚫 Hate").sum()
@@ -626,7 +632,7 @@ with tab2:
                         hole=0.4
                     )])
                     fig.update_layout(title="Batch Analysis Summary", height=400)
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
             else:
                 st.warning("Please enter some comments")
 
@@ -669,7 +675,7 @@ with tab3:
             )
         with col2:
             st.markdown("<br>", unsafe_allow_html=True)  # Align button with input
-            submit_button = st.form_submit_button("Send", type="primary", use_container_width=True)
+            submit_button = st.form_submit_button("Send", type="primary", width="stretch")
         
         if submit_button and chat_input.strip():
             # Analyze message
@@ -730,21 +736,21 @@ with tab4:
         fig = px.line(df_history, x='timestamp_parsed', y='confidence', 
                       color='prediction', title="Confidence Over Time",
                       labels={'confidence': 'Confidence', 'timestamp_parsed': 'Time'})
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         # Row 3: Distribution
         col1, col2 = st.columns(2)
         with col1:
             fig = px.pie(df_history, names='prediction', title="Prediction Distribution",
                         color='prediction', color_discrete_map={0: '#84fab0', 1: '#f5576c'})
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         
         with col2:
             fig = px.histogram(df_history, x='confidence', nbins=20, 
                               title="Confidence Distribution",
                               color_discrete_sequence=['#667eea'])
             fig.update_layout(bargap=0.05)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         
         # Feedback summary
         if st.session_state.feedback_data:
@@ -754,7 +760,7 @@ with tab4:
             fig = px.bar(feedback_counts, x=feedback_counts.index, y='count',
                         title="Feedback Distribution", color=feedback_counts.index,
                         color_discrete_map={'correct': '#84fab0', 'incorrect': '#f5576c'})
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
     else:
         st.info("No data yet. Start analyzing comments to see analytics!")
 
