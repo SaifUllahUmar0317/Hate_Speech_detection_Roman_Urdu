@@ -94,6 +94,12 @@ streamlit run app.py
 - Support more labels (hate, offensive, neutral)
 - Use emoji and sentiment signals
 
+## Authors
+
+- Izza Mustafa Jadoon
+- Saifullah Umar
+- Ayesha Mazhar Awan
+
 ## References
 
 1. Pedregosa et al., *Scikit-learn: Machine Learning in Python*, JMLR 12, 2011
